@@ -1,46 +1,34 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KategoriController;
+use App\Http\Controllers\PemasokController;
+use App\Http\Controllers\BarangController;
+use App\Http\Controllers\TransaksiController;
+use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+require __DIR__.'/auth.php';
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::middleware(['auth'])->group(function () {
+    // Dashboard (Semua Role)
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-});
+    // Transaksi & Laporan (Semua Role)
+    Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi.index');
+    Route::post('/transaksi', [TransaksiController::class, 'store'])->name('transaksi.store');
+    Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
 
-// routes/web.php
-Route::middleware('auth')->group(function () {
-
-    // Semua role
-    Route::middleware('role:super_admin,admin,production')->group(function () {
-        Route::get('barang', [BarangController::class, 'index'])->name('barang.index');
-        Route::resource('transaksi', TransaksiController::class)
-             ->only(['index', 'create', 'store', 'show']);
-    });
-
-    // Super admin dan admin
-    Route::middleware('role:super_admin,admin')->group(function () {
+    // Master Data (Super Admin & Admin)
+    Route::middleware(['role:super_admin,admin'])->group(function () {
         Route::resource('kategori', KategoriController::class);
         Route::resource('pemasok', PemasokController::class);
-        Route::resource('barang', BarangController::class)->except(['index']);
-        Route::get('laporan/stok-menipis', [LaporanController::class, 'stokMenipis']);
-        Route::get('laporan/terlaris', [LaporanController::class, 'terlaris']);
+        Route::resource('barang', BarangController::class);
     });
 
-    // Super admin saja
-    Route::middleware('role:super_admin')->group(function () {
+    // Manajemen User (Hanya Super Admin)
+    Route::middleware(['role:super_admin'])->group(function () {
         Route::resource('users', UserController::class);
-        Route::delete('transaksi/{transaksi}', [TransaksiController::class, 'destroy']);
     });
 });
-
-require __DIR__.'/auth.php';
